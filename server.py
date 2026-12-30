@@ -82,8 +82,27 @@ def pick_responders(topic):
     return random.sample(ROLES, count)
 
 
+def fetch_page_text(topic):
+    m = re.search(r"(https?://[^\s]+|[a-zA-Z0-9-]+\.(?:kr|com|net|io|co)(?:/[^\s]*)?)", topic)
+    if not m:
+        return ""
+    url = m.group(1)
+    if not url.startswith("http"):
+        url = "https://" + url
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            raw = r.read(400000).decode("utf-8", "ignore")
+        raw = re.sub(r"<script.*?</script>|<style.*?</style>", " ", raw, flags=re.S | re.I)
+        text = re.sub(r"<[^>]+>", " ", raw)
+        text = re.sub(r"\s+", " ", text).strip()
+        return f"[{url} 페이지 실제 내용 발췌]\n{text[:3000]}\n\n"
+    except Exception as e:
+        return f"[{url} 페이지를 열지 못했어: {type(e).__name__}]\n\n"
+
+
 def run_meeting(topic, history=""):
-    transcript = (history + "\n" if history else "") + f"사용자: {topic}"
+    transcript = fetch_page_text(topic) + (history + "\n" if history else "") + f"사용자: {topic}"
     messages = []
     spoken = []
     responders = pick_responders(topic)
@@ -105,7 +124,7 @@ def run_meeting(topic, history=""):
         prompt = (
             "사실 정보: 위브(weav.kr)는 여행 일정 서비스야. 조건 한 문장 입력하면 국내외 약 1,000개 도시 일정·지도 동선·맛집·경비를 짜줘. "
             "링크·포트폴리오 서비스가 아니야. 너는 웹사이트를 직접 열어볼 수 없으니, 직접 써본 척하거나 없는 기능·링크를 지어내지 마. "
-            "모르는 건 모른다고 해.\n"
+            "대화에 [페이지 실제 내용 발췌]가 있으면 그걸 근거로 말해. 없으면 모른다고 해.\n"
             f"너는 친구들 단톡방에 있는 {name}이야. 평소 성향은 {role} 쪽이지만 역할에 갇히지 말고 "
             "솔직한 네 의견을 말해. 다른 사람과 의견이 달라도 돼.\n"
             "말투 규칙: 진짜 카톡처럼 짧게 1~2줄, 최대 3줄. 반말 섞인 편한 말투. "
