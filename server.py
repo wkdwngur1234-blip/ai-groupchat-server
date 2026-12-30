@@ -44,7 +44,7 @@ def call_gemini(model, prompt):
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         {
             "contents": [{"parts": [{"text": prompt}]}],
-            "generationConfig": {"maxOutputTokens": 4096, "thinkingConfig": {"thinkingBudget": 0}},
+            "generationConfig": {"maxOutputTokens": 4096},
         },
         {"x-goog-api-key": GEMINI_KEY},
     )
