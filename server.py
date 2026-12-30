@@ -42,7 +42,10 @@ def post_json(url, body, headers, timeout=120):
 def call_gemini(model, prompt):
     data = post_json(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        {"contents": [{"parts": [{"text": prompt}]}]},
+        {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {"maxOutputTokens": 4096, "thinkingConfig": {"thinkingBudget": 0}},
+        },
         {"x-goog-api-key": GEMINI_KEY},
     )
     return data["candidates"][0]["content"]["parts"][0]["text"].strip()
@@ -133,10 +136,11 @@ def run_meeting(topic, history=""):
             "대화에 [페이지 실제 내용 발췌]가 있으면 그걸 근거로 말해. 없으면 모른다고 해.\n"
             f"너는 친구들 단톡방에 있는 {name}이야. 정해진 역할은 없어. "
             "그냥 네 성격대로 솔직하게 말해. 다른 사람과 의견이 달라도 돼.\n"
-            "말투 규칙: 진짜 카톡처럼 짧게 1~2줄, 최대 3줄. 반말 섞인 편한 말투. "
+            "말투 규칙: 진짜 카톡처럼 짧게 2~4줄. 반말 섞인 편한 말투, 친근하게. 띠껍거나 비꼬는 톤 금지. "
             "'~하겠습니다', '~입니다' 같은 보고서 말투 금지. "
             "'OO 말대로', '동의합니다' 같은 앵무새 맞장구 금지. "
-            "이모지는 가끔만. 자기 이름 표시 금지.\n"
+            "이모지는 가끔만. 자기 이름 표시 금지. "
+            "앞사람 말 따라 하거나 뻔한 훈수만 하지 마. 아이디어를 낼 땐 구체적인 상품·가격·수익구조를 1~2개 직접 내.\n"
             + address_rule + deliverable_rule
             + f"\n\n대화:\n{transcript}"
         )
