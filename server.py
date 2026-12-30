@@ -82,8 +82,8 @@ def pick_responders(topic):
     return random.sample(ROLES, count)
 
 
-def run_meeting(topic):
-    transcript = f"사용자: {topic}"
+def run_meeting(topic, history=""):
+    transcript = (history + "\n" if history else "") + f"사용자: {topic}"
     messages = []
     spoken = []
     responders = pick_responders(topic)
@@ -161,7 +161,7 @@ class Handler(BaseHTTPRequestHandler):
         if not topic:
             payload = {"messages": [{"name": "시스템", "text": "주제를 입력해 주세요."}]}
         else:
-            payload = {"messages": run_meeting(topic)}
+            payload = {"messages": run_meeting(topic, json.loads(raw).get("history", "")[-4000:])}
         body = json.dumps(payload, ensure_ascii=False).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json; charset=utf-8")
