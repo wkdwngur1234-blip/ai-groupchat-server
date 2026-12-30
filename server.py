@@ -62,6 +62,7 @@ def call_groq(prompt):
 
 
 ROLES = [
+    ("Muse", "팀장", lambda p: call_gemini(GEMINI_MODEL_CRITIC, p)),
     ("Gemini", "비판", lambda p: call_gemini(GEMINI_MODEL_CRITIC, p)),
     ("Antigravity", "실행", lambda p: call_gemini(GEMINI_MODEL_EXEC, p)),
     ("GPT-OSS", "게스트", call_groq),
@@ -75,11 +76,7 @@ DELIVERABLE_WORDS = ("시안", "미리보기", "표로", "표 ", "목록", "리�
 
 
 def pick_responders(topic):
-    mentioned = [r for r in ROLES if ("@" + r[0]).lower() in topic.lower()]
-    if mentioned:
-        return mentioned
-    count = random.choice([1, 2, 2, 3])
-    return random.sample(ROLES, count)
+    return list(ROLES)
 
 
 def fetch_page_text(topic):
