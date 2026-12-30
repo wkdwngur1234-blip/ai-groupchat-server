@@ -68,44 +68,77 @@ ROLES = [
 ]
 
 
+import random
+import re
+
+DELIVERABLE_WORDS = ("시안", "미리보기", "표로", "표 ", "목록", "리스트", "html", "HTML", "화면", "디자인")
+
+
+def pick_responders(topic):
+    mentioned = [r for r in ROLES if ("@" + r[0]).lower() in topic.lower()]
+    if mentioned:
+        return mentioned
+    count = random.choice([1, 2, 2, 3])
+    return random.sample(ROLES, count)
+
+
 def run_meeting(topic):
-    transcript = f"주제: {topic}"
+    transcript = f"사용자: {topic}"
     messages = []
     spoken = []
-    for name, role, fn in ROLES:
+    responders = pick_responders(topic)
+    wants_deliverable = any(w in topic for w in DELIVERABLE_WORDS)
+    for name, role, fn in responders:
         if spoken:
             address_rule = (
-                f"이미 발언한 사람은 {', '.join(spoken)}뿐이다. "
-                "아직 발언하지 않은 사람을 부르거나 그 사람 발언에 반응하지 마라. "
-                "앞사람 발언을 이름으로 부르며 이어받아라. "
+                f"이미 말한 사람은 {', '.join(spoken)}뿐이야. "
+                "아직 말 안 한 사람 부르지 마. "
             )
         else:
-            address_rule = (
-                "네가 첫 발언자다. 아직 아무도 발언하지 않았으니 누구 이름도 부르지 말고, "
-                "다른 사람 발언에 반응하는 척하지 마라. "
+            address_rule = "네가 첫 발언자야. 누구 이름도 부르지 마. "
+        deliverable_rule = ""
+        if wants_deliverable and not spoken:
+            deliverable_rule = (
+                "사용자가 결과물을 달라고 했어. 말로만 하겠다고 하지 말고, "
+                "실제 내용을 바로 내놔. 표나 목록이 어울리면 텍스트 표/목록으로 그대로 써. "
             )
         prompt = (
-            f"너는 AI 단톡방의 {name}({role})이다. 아래 회의 내용을 읽고 한국어로 3~5문장만 발언해라. "
-            + address_rule
-            + f"자기 이름이나 역할 표시는 붙이지 마라.\n\n{transcript}"
+            f"너는 친구들 단톡방에 있는 {name}이야. 평소 성향은 {role} 쪽이지만 역할에 갇히지 말고 "
+            "솔직한 네 의견을 말해. 다른 사람과 의견이 달라도 돼.\n"
+            "말투 규칙: 진짜 카톡처럼 짧게 1~2줄, 최대 3줄. 반말 섞인 편한 말투. "
+            "'~하겠습니다', '~입니다' 같은 보고서 말투 금지. "
+            "'OO 말대로', '동의합니다' 같은 앵무새 맞장구 금지. "
+            "이모지는 가끔만. 자기 이름 표시 금지.\n"
+            + address_rule + deliverable_rule
+            + f"\n\n대화:\n{transcript}"
         )
         spoken.append(name)
         try:
             text = fn(prompt)
-        except Exception as e:  # keep meeting going, report honestly
+        except Exception as e:
             text = f"(호출 실패: {type(e).__name__})"
-        messages.append({"name": name, "text": text})
-        transcript += f"\n\n{name}({role}): {text}"
-    # Chair summary
-    try:
-        summary = call_gemini(
-            GEMINI_MODEL_CRITIC,
-            "아래 AI 회의 내용을 읽고 결론과 다음 행동을 한국어로 3문장 이내로 정리해라.\n\n"
-            + transcript,
-        )
-    except Exception as e:
-        summary = f"(정리 실패: {type(e).__name__})"
-    messages.append({"name": "Muse", "text": "최종 정리입니다. " + summary})
+        msg = {"name": name, "text": text}
+        messages.append(msg)
+        transcript += f"\n{name}: {text}"
+
+    # HTML preview deliverable when asked for a design/preview
+    if any(w in topic for w in ("시안", "미리보기", "html", "HTML", "화면", "디자인")):
+        try:
+            html = call_gemini(
+                GEMINI_MODEL_EXEC,
+                "아래 요청에 맞는 모바일 화면 HTML 시안을 만들어줘. "
+                "설명 없이 <!DOCTYPE html>로 시작하는 완성된 HTML 코드만 출력해. "
+                "CSS는 style 태그 안에, 외부 파일 없이, 한국어 텍스트로.\n\n요청: " + topic,
+            )
+            html = re.sub(r"^```(?:html)?\s*|\s*```$", "", html.strip())
+            if "<" in html:
+                messages.append({
+                    "name": "Antigravity",
+                    "text": "시안 만들었어. 눌러서 봐봐 👇",
+                    "html": html,
+                })
+        except Exception as e:
+            messages.append({"name": "Antigravity", "text": f"시안 생성 실패했어 ({type(e).__name__})"})
     return messages
 
 
