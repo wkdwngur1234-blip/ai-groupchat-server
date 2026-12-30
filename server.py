@@ -48,6 +48,15 @@ def call_gemini(model, prompt):
     return data["candidates"][0]["content"]["parts"][0]["text"].strip()
 
 
+def call_groq_model(model, prompt):
+    data = post_json(
+        "https://api.groq.com/openai/v1/chat/completions",
+        {"model": model, "messages": [{"role": "user", "content": prompt}], "max_tokens": 3000},
+        {"Authorization": "Bearer " + GROQ_KEY},
+    )
+    return data["choices"][0]["message"]["content"].strip()
+
+
 def call_groq(prompt):
     data = post_json(
         "https://api.groq.com/openai/v1/chat/completions",
@@ -62,10 +71,10 @@ def call_groq(prompt):
 
 
 ROLES = [
-    ("Muse", "팀장", lambda p: call_gemini(GEMINI_MODEL_CRITIC, p)),
     ("Gemini", "비판", lambda p: call_gemini(GEMINI_MODEL_CRITIC, p)),
     ("Antigravity", "실행", lambda p: call_gemini(GEMINI_MODEL_EXEC, p)),
     ("GPT-OSS", "게스트", call_groq),
+    ("Qwen", "분석", lambda p: call_groq_model("qwen/qwen3.8-27b", p)),
 ]
 
 
@@ -122,8 +131,8 @@ def run_meeting(topic, history=""):
             "사실 정보: 위브(weav.kr)는 여행 일정 서비스야. 조건 한 문장 입력하면 국내외 약 1,000개 도시 일정·지도 동선·맛집·경비를 짜줘. "
             "링크·포트폴리오 서비스가 아니야. 너는 웹사이트를 직접 열어볼 수 없으니, 직접 써본 척하거나 없는 기능·링크를 지어내지 마. "
             "대화에 [페이지 실제 내용 발췌]가 있으면 그걸 근거로 말해. 없으면 모른다고 해.\n"
-            f"너는 친구들 단톡방에 있는 {name}이야. 평소 성향은 {role} 쪽이지만 역할에 갇히지 말고 "
-            "솔직한 네 의견을 말해. 다른 사람과 의견이 달라도 돼.\n"
+            f"너는 친구들 단톡방에 있는 {name}이야. 정해진 역할은 없어. "
+            "그냥 네 성격대로 솔직하게 말해. 다른 사람과 의견이 달라도 돼.\n"
             "말투 규칙: 진짜 카톡처럼 짧게 1~2줄, 최대 3줄. 반말 섞인 편한 말투. "
             "'~하겠습니다', '~입니다' 같은 보고서 말투 금지. "
             "'OO 말대로', '동의합니다' 같은 앵무새 맞장구 금지. "
