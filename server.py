@@ -71,12 +71,25 @@ ROLES = [
 def run_meeting(topic):
     transcript = f"주제: {topic}"
     messages = []
+    spoken = []
     for name, role, fn in ROLES:
+        if spoken:
+            address_rule = (
+                f"이미 발언한 사람은 {', '.join(spoken)}뿐이다. "
+                "아직 발언하지 않은 사람을 부르거나 그 사람 발언에 반응하지 마라. "
+                "앞사람 발언을 이름으로 부르며 이어받아라. "
+            )
+        else:
+            address_rule = (
+                "네가 첫 발언자다. 아직 아무도 발언하지 않았으니 누구 이름도 부르지 말고, "
+                "다른 사람 발언에 반응하는 척하지 마라. "
+            )
         prompt = (
-            f"너는 AI 단톡방의 {name}({role})이다. 아래 회의 내용을 읽고, "
-            f"앞사람 발언을 이름으로 부르며 이어받아 한국어로 3~5문장만 발언해라. "
-            f"자기 이름이나 역할 표시는 붙이지 마라.\n\n{transcript}"
+            f"너는 AI 단톡방의 {name}({role})이다. 아래 회의 내용을 읽고 한국어로 3~5문장만 발언해라. "
+            + address_rule
+            + f"자기 이름이나 역할 표시는 붙이지 마라.\n\n{transcript}"
         )
+        spoken.append(name)
         try:
             text = fn(prompt)
         except Exception as e:  # keep meeting going, report honestly
